@@ -234,14 +234,16 @@ export default function ActivePage() {
       setLoading(true)
       const { data } = await supabase
         .from('orders')
-        .select(`*, profiles:user_id ( full_name )`)
+        .select('*')
         .eq('tailor_id', user.id)
         .in('status', ['confirmed', 'in_progress', 'ready'])
         .order('created_at', { ascending: false })
 
-      const mapped = (data ?? []).map((o: Order & { profiles?: { full_name: string | null } }) => ({
-        ...o,
-        customer_name: o.profiles?.full_name ?? null,
+      const mapped = await Promise.all((data ?? []).map(async (o: Order) => {
+        const { data: contact } = await supabase
+          .rpc('get_order_contact', { p_order_id: o.id })
+          .single()
+        return { ...o, customer_name: (contact as { full_name: string | null } | null)?.full_name ?? null }
       }))
       setOrders(mapped)
       setLoading(false)

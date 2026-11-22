@@ -10,7 +10,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import PageHeader from '@/components/layout/PageHeader'
-import type { Order, Measurement, Profile } from '@/types/database'
+import type { Order, Measurement } from '@/types/database'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getStatusStyle(status: string, t: (s: 'orders', k: any) => string): { color: string; bg: string; label: string } {
@@ -91,7 +91,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const router = useRouter()
   const { t, isRTL } = useLanguage()
   const [order, setOrder] = useState<Order | null>(null)
-  const [customer, setCustomer] = useState<Profile | null>(null)
+  const [customer, setCustomer] = useState<{ id: string; full_name: string | null; phone: string | null } | null>(null)
   const [measurement, setMeasurement] = useState<Measurement | null>(null)
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(false)
@@ -110,13 +110,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     setOrder(orderData)
 
     const [profileRes, measRes] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', orderData.user_id).single(),
+      supabase.rpc('get_order_contact', { p_order_id: id }).single(),
       orderData.measurement_id
         ? supabase.from('measurements').select('*').eq('id', orderData.measurement_id).single()
         : Promise.resolve({ data: null }),
     ])
 
-    setCustomer(profileRes.data ?? null)
+    setCustomer((profileRes.data as { id: string; full_name: string | null; phone: string | null } | null) ?? null)
     setMeasurement(measRes.data ?? null)
     setLoading(false)
   }
@@ -133,7 +133,32 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       .eq('id', order.id)
       .select()
       .single()
-    if (data) setOrder(data)
+    if (data) {
+      setOrder(data)
+      if (data.user_id) {
+        const notifCopy: Partial<Record<Order['status'], { title: string; message: string }>> = {
+          ready: {
+            title: 'Order Ready! ✅',
+            message: `Your order #${data.order_number} is ready for pickup.`,
+          },
+          delivered: {
+            title: 'Order Delivered 📦',
+            message: `Your order #${data.order_number} has been delivered. Thank you for choosing us!`,
+          },
+        }
+        const copy = notifCopy[newStatus]
+        if (copy) {
+          supabase.from('notifications').insert({
+            user_id: data.user_id,
+            order_id: data.id,
+            type: `order_${newStatus}`,
+            title: copy.title,
+            message: copy.message,
+            is_read: false,
+          }).then(() => {})
+        }
+      }
+    }
     setUpdating(false)
   }
 

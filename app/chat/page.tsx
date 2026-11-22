@@ -61,7 +61,7 @@ export default function ChatListPage() {
       // Show accepted orders only (tailor_id = user.id)
       const { data: orders, error } = await supabase
         .from('orders')
-        .select('*, profiles:user_id ( full_name )')
+        .select('*')
         .eq('tailor_id', user.id)
         .order('created_at', { ascending: false })
 
@@ -70,8 +70,8 @@ export default function ChatListPage() {
         return
       }
 
-      // Fetch latest message for each order
-      const items: ConversationItem[] = await Promise.all(
+      // Fetch latest message + customer contact for each order
+      const items = await Promise.all(
         orders.map(async (order: Order) => {
           const { data: messages } = await supabase
             .from('chat_messages')
@@ -85,7 +85,11 @@ export default function ChatListPage() {
           // Unread: last message exists and was not sent by tailor
           const unread = !!(lastMessage && lastMessage.sender_id !== user.id)
 
-          return { order, lastMessage, unread }
+          const { data: contact } = await supabase
+            .rpc('get_order_contact', { p_order_id: order.id })
+            .single()
+
+          return { order, lastMessage, unread, customerName: (contact as { full_name: string | null } | null)?.full_name ?? null }
         })
       )
 
@@ -94,8 +98,7 @@ export default function ChatListPage() {
         ...item,
         order: {
           ...item.order,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          customer_name: (item.order as any).profiles?.full_name ?? null,
+          customer_name: item.customerName,
         }
       }))
       setConversations(itemsWithName)

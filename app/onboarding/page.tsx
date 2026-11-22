@@ -206,19 +206,18 @@ export default function OnboardingPage() {
 
     const supabase = createClient()
     const ext = file.name.split('.').pop()
-    const path = `permits/${userId}/${Date.now()}.${ext}`
+    const path = `${userId}/${Date.now()}.${ext}`
 
     const { data, error } = await supabase.storage
-      .from('garment-images')
-      .upload(path, file, { upsert: true })
+      .from('tailor-permits')
+      .upload(path, file, { upsert: false })
 
     clearInterval(ticker)
     setUploadProgress(100)
     setUploading(false)
 
     if (!error && data) {
-      const { data: urlData } = supabase.storage.from('garment-images').getPublicUrl(data.path)
-      setPermitUrl(urlData.publicUrl)
+      setPermitUrl(data.path)
     }
   }
 

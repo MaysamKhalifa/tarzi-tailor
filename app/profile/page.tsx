@@ -175,11 +175,11 @@ export default function ProfilePage() {
     setError('')
     const supabase = createClient()
     const ext = file.name.split('.').pop()
-    const path = `permits/${user.id}.${ext}`
+    const path = `${user.id}/${Date.now()}.${ext}`
 
     const { error: uploadErr } = await supabase.storage
-      .from('garment-images')
-      .upload(path, file, { upsert: true })
+      .from('tailor-permits')
+      .upload(path, file, { upsert: false })
 
     if (uploadErr) {
       setError('Failed to upload permit.')
@@ -187,17 +187,14 @@ export default function ProfilePage() {
       return
     }
 
-    const { data: urlData } = supabase.storage.from('garment-images').getPublicUrl(path)
-    const publicUrl = urlData.publicUrl
-
     const { error: updateErr } = await supabase
       .from('profiles')
-      .upsert({ id: user.id, permit_url: publicUrl })
+      .upsert({ id: user.id, permit_url: path })
 
     if (updateErr) {
       setError('Uploaded but failed to save permit URL.')
     } else {
-      setForm((prev) => ({ ...prev, permit_url: publicUrl }))
+      setForm((prev) => ({ ...prev, permit_url: path }))
       await refreshProfile()
       showToast(t('profile', 'permit_uploaded'))
     }

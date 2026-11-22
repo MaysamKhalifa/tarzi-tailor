@@ -125,6 +125,13 @@ export default function AdminPage() {
     if (!authLoading) fetchTailors()
   }, [authLoading, fetchTailors])
 
+  // ── View permit (private bucket, short-lived signed URL) ───────────────────
+  const viewPermit = async (path: string) => {
+    const supabase = createClient()
+    const { data, error } = await supabase.storage.from('tailor-permits').createSignedUrl(path, 60)
+    if (!error && data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
   // ── Update approval status ─────────────────────────────────────────────────
   const updateStatus = async (tailorId: string, newStatus: ApprovalStatus, notes?: string) => {
     setProcessing(tailorId)
@@ -392,14 +399,12 @@ export default function AdminPage() {
                       {tailor.permit_url && (
                         <div>
                           <p style={{ fontSize: 12, fontWeight: 700, color: '#9e9e9e', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: 0.5 }}>Trade License</p>
-                          <a
-                            href={tailor.permit_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: '#e3f2fd', color: '#1565c0', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}
+                          <button
+                            onClick={() => viewPermit(tailor.permit_url!)}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: '#e3f2fd', color: '#1565c0', fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer' }}
                           >
                             <ExternalLink size={14} /> View Document
-                          </a>
+                          </button>
                         </div>
                       )}
 

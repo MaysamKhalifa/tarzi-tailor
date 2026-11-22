@@ -48,6 +48,9 @@ export const en = {
     verify_code_label: 'Enter the 6-digit code', verify_code_placeholder: '000000',
     verify_btn: 'Verify & Continue', verifying_code: 'Verifying...',
     err_code_length: 'Enter the 6-digit code from your email.',
+    password_hint: 'Must include an uppercase letter, a lowercase letter, a number, and a special character (!@#$%...)',
+    err_password_length: 'Password must be at least 8 characters.',
+    err_password_weak: 'Password must include an uppercase letter, a lowercase letter, a number, and a special character.',
   },
   forgot_password: {
     title: 'Reset your password', subtitle: "Enter your email and we'll send you a reset link.",

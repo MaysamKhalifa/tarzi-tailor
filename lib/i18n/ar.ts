@@ -45,6 +45,18 @@ export const ar = {
     join_tarzi: 'انضم إلى ترزي',
     manage_subtitle: 'أدر طلباتك وطوّر عملك',
   },
+  reset_password: {
+    title: 'تعيين كلمة مرور جديدة', subtitle: 'أدخل كلمة مرور جديدة لحسابك.',
+    password: 'كلمة المرور الجديدة', confirm_password: 'تأكيد كلمة المرور',
+    btn: 'تحديث كلمة المرور', saving: '...جاري التحديث',
+    err_required: 'يرجى ملء كلا الحقلين',
+    err_length: 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل',
+    err_match: 'كلمات المرور غير متطابقة',
+    success_title: '!تم تحديث كلمة المرور', success_sub: '.أنت جاهز الآن — سننقلك إلى حسابك',
+    go_login: 'الذهاب إلى تسجيل الدخول',
+    invalid_title: 'الرابط غير صالح أو منتهي الصلاحية', invalid_sub: 'يرجى طلب رابط جديد لإعادة تعيين كلمة المرور.',
+    request_new: 'طلب رابط جديد',
+  },
   onboarding: {
     step_of: '{total} من {n} الخطوة',
     step1_title: 'معلومات عملك',

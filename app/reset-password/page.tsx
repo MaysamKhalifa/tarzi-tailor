@@ -2,13 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2, Eye, EyeOff, CheckCircle, XCircle } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
 
+const RECOVERY_FLAG_KEY = 'tarzi_pending_recovery'
+
 type Status = 'loading' | 'ready' | 'invalid' | 'success'
 
 export default function ResetPasswordPage() {
+  const router = useRouter()
   const { t, isRTL } = useLanguage()
   const [status, setStatus] = useState<Status>('loading')
   const [password, setPassword] = useState('')
@@ -60,8 +64,12 @@ export default function ResetPasswordPage() {
       setSaving(false)
       return
     }
-    await supabase.auth.signOut()
+    // The user already has a valid session at this point (that's how they
+    // got here) -- stay signed in and go to the app, don't sign them out
+    // and send them back to re-enter credentials they just changed.
+    sessionStorage.removeItem(RECOVERY_FLAG_KEY)
     setStatus('success')
+    setTimeout(() => router.replace('/home'), 1500)
   }
 
   if (status === 'loading') {
@@ -104,13 +112,6 @@ export default function ResetPasswordPage() {
           </div>
           <h2 style={{ fontSize: 22, fontWeight: 800, color: '#1a1a1a', margin: '0 0 12px' }}>{t('reset_password', 'success_title')}</h2>
           <p style={{ fontSize: 14, color: '#616161', lineHeight: 1.7, margin: '0 0 28px' }}>{t('reset_password', 'success_sub')}</p>
-          <Link href="/login" style={{
-            width: '100%', padding: '14px', borderRadius: 14, border: 'none',
-            background: 'linear-gradient(135deg, #e91e8c, #f06292)', color: 'white',
-            fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'block',
-          }}>
-            {t('reset_password', 'go_login')}
-          </Link>
         </div>
       </div>
     )

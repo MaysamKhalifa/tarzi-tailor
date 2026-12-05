@@ -110,7 +110,15 @@ export default function AuthCallbackPage() {
         // Short delay so user sees the success state
         await new Promise(r => setTimeout(r, 1200))
 
-        if (profile?.onboarding_complete) {
+        // A password-reset link must land on the "set new password" screen,
+        // not /home or /onboarding -- otherwise the recovery session just
+        // silently logs the user in with their old password still active.
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+        const isRecovery = otpType === 'recovery' || hashParams.get('type') === 'recovery'
+
+        if (isRecovery) {
+          router.replace('/reset-password')
+        } else if (profile?.onboarding_complete) {
           router.replace('/home')
         } else {
           router.replace('/onboarding')

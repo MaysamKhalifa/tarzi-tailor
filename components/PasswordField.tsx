@@ -2,22 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Eye, EyeOff, Check, X } from 'lucide-react'
-import { ZxcvbnFactory } from '@zxcvbn-ts/core'
-import * as zxcvbnCommonPackage from '@zxcvbn-ts/language-common'
-import * as zxcvbnEnPackage from '@zxcvbn-ts/language-en'
+import type { ZxcvbnFactory as ZxcvbnFactoryType } from '@zxcvbn-ts/core'
 import { useLanguage } from '@/lib/context/LanguageContext'
-
-let zxcvbnInstance: ZxcvbnFactory | null = null
-function getZxcvbn() {
-  if (!zxcvbnInstance) {
-    zxcvbnInstance = new ZxcvbnFactory({
-      dictionary: { ...zxcvbnCommonPackage.dictionary, ...zxcvbnEnPackage.dictionary },
-      graphs: zxcvbnCommonPackage.adjacencyGraphs,
-      translations: zxcvbnEnPackage.translations,
-    })
-  }
-  return zxcvbnInstance
-}
 
 export function checkPasswordRequirements(password: string) {
   return {
@@ -29,21 +15,71 @@ export function checkPasswordRequirements(password: string) {
   }
 }
 
+// The zxcvbn-ts engine + English dictionaries are ~800KB and only needed on
+// password pages, so they're dynamically imported instead of bundled with
+// the page itself -- this starts loading right after mount (see the
+// useEffect below) rather than blocking the page's initial JS.
+// Of language-en's dictionary we only pull commonWords/firstnames/lastnames
+// (skipping the deep-import paths below is what gets us that saving --
+// importing the package's public barrel re-bundles everything it combines,
+// including wikipedia-en and wordSequences, which the dictionary-compression
+// of @zxcvbn-ts/language-en's own index.mjs doesn't let us tree-shake). The
+// wikipedia/wordSequences dictionaries add real weight for low marginal
+// value here (identity-based passwords are already caught by passing the
+// user's own name/email as userInputs below, at zero bundle cost), and
+// result.feedback (which needs `translations`) is never read, so that's
+// skipped too. These are undocumented subpaths of the package rather than
+// its public API, so a future @zxcvbn-ts/language-en upgrade could move or
+// rename them -- if a build ever fails to resolve one of these imports,
+// check the package's dist/ layout and update the paths here.
+let zxcvbnPromise: Promise<InstanceType<typeof ZxcvbnFactoryType>> | null = null
+function loadZxcvbn() {
+  if (!zxcvbnPromise) {
+    zxcvbnPromise = (async () => {
+      const [
+        { ZxcvbnFactory },
+        common,
+        { default: commonWordsEn },
+        { default: firstnamesEn },
+        { default: lastnamesEn },
+      ] = await Promise.all([
+        import('@zxcvbn-ts/core'),
+        import('@zxcvbn-ts/language-common'),
+        import('@zxcvbn-ts/language-en/dist/commonWords.json.mjs'),
+        import('@zxcvbn-ts/language-en/dist/firstnames.json.mjs'),
+        import('@zxcvbn-ts/language-en/dist/lastnames.json.mjs'),
+      ])
+      return new ZxcvbnFactory({
+        dictionary: {
+          ...common.dictionary,
+          'commonWords-en': commonWordsEn,
+          'firstnames-en': firstnamesEn,
+          'lastnames-en': lastnamesEn,
+        },
+        graphs: common.adjacencyGraphs,
+      })
+    })()
+  }
+  return zxcvbnPromise
+}
+
 // score: 0-4 (zxcvbn scale). 0-2 "weak" (blocked) -- zxcvbn's own docs treat
 // score 2 ("somewhat guessable") as crackable by a throttled online attack
 // within hours, not safe to accept -- 3 "fair", 4 "strong".
-export function getPasswordStrength(password: string, userInputs: string[] = []) {
+export async function getPasswordStrength(password: string, userInputs: string[] = []) {
   if (!password) return { score: 0, label: 'weak' as const }
-  const result = getZxcvbn().check(password, userInputs)
+  const zxcvbn = await loadZxcvbn()
+  const result = zxcvbn.check(password, userInputs)
   const label = result.score <= 2 ? 'weak' : result.score === 3 ? 'fair' : 'strong'
   return { score: result.score, label: label as 'weak' | 'fair' | 'strong' }
 }
 
-export function isPasswordValid(password: string, confirmPassword: string, userInputs: string[] = []): boolean {
+export async function isPasswordValid(password: string, confirmPassword: string, userInputs: string[] = []): Promise<boolean> {
   const reqs = checkPasswordRequirements(password)
   if (!Object.values(reqs).every(Boolean)) return false
   if (password !== confirmPassword) return false
-  return getPasswordStrength(password, userInputs).label !== 'weak'
+  const strength = await getPasswordStrength(password, userInputs)
+  return strength.label !== 'weak'
 }
 
 interface PasswordFieldProps {
@@ -64,15 +100,29 @@ export default function PasswordField({
   const { t, isRTL } = useLanguage()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
+  const [zxcvbnReady, setZxcvbnReady] = useState(false)
+  const [strength, setStrength] = useState<{ score: number; label: 'weak' | 'fair' | 'strong' }>({ score: 0, label: 'weak' })
 
   const reqs = useMemo(() => checkPasswordRequirements(password), [password])
-  const strength = useMemo(() => getPasswordStrength(password, userInputs), [password, userInputs])
-  const valid = useMemo(
-    () => isPasswordValid(password, confirmPassword, userInputs),
-    [password, confirmPassword, userInputs]
-  )
 
-  useEffect(() => { onValidityChange?.(valid) }, [valid, onValidityChange])
+  useEffect(() => {
+    let cancelled = false
+    loadZxcvbn().then(() => { if (!cancelled) setZxcvbnReady(true) })
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    if (!zxcvbnReady) return
+    let cancelled = false
+    getPasswordStrength(password, userInputs).then(s => { if (!cancelled) setStrength(s) })
+    return () => { cancelled = true }
+  }, [zxcvbnReady, password, userInputs])
+
+  useEffect(() => {
+    let cancelled = false
+    isPasswordValid(password, confirmPassword, userInputs).then(v => { if (!cancelled) onValidityChange?.(v) })
+    return () => { cancelled = true }
+  }, [password, confirmPassword, userInputs, onValidityChange])
 
   const inputStyle: React.CSSProperties = {
     border: '1.5px solid #e8e8e8', background: '#fafafa',
@@ -91,8 +141,9 @@ export default function PasswordField({
     ...(isRTL ? { left: 14 } : { right: 14 }),
   }
 
-  const strengthColor = strength.label === 'weak' ? '#d32f2f' : strength.label === 'fair' ? '#f9a825' : '#2e7d32'
-  const strengthWidth = `${((strength.score + 1) / 5) * 100}%`
+  const checking = !zxcvbnReady && password.length > 0
+  const strengthColor = checking ? '#bdbdbd' : strength.label === 'weak' ? '#d32f2f' : strength.label === 'fair' ? '#f9a825' : '#2e7d32'
+  const strengthWidth = checking ? '20%' : `${((strength.score + 1) / 5) * 100}%`
   const showMatch = confirmPassword.length > 0
   const matches = password === confirmPassword && password.length > 0
 
@@ -134,7 +185,7 @@ export default function PasswordField({
               <div style={{ height: '100%', borderRadius: 3, width: strengthWidth, background: strengthColor, transition: 'width 0.2s' }} />
             </div>
             <p style={{ fontSize: 11, fontWeight: 700, color: strengthColor, margin: '3px 0 0', textAlign: isRTL ? 'right' : 'left' }}>
-              {t('password_field', `strength_${strength.label}`)}
+              {checking ? t('password_field', 'strength_checking') : t('password_field', `strength_${strength.label}`)}
             </p>
           </div>
         )}

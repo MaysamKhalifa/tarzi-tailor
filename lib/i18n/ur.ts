@@ -72,7 +72,7 @@ export const ur = {
     req_length: 'کم از کم 8 حروف', req_upper: 'ایک بڑا حرف',
     req_lower: 'ایک چھوٹا حرف', req_number: 'ایک نمبر', req_symbol: 'ایک خاص علامت',
     match: 'پاس ورڈز مماثل ہیں', no_match: 'پاس ورڈز ابھی تک مماثل نہیں ہیں',
-    strength_weak: 'کمزور', strength_fair: 'ٹھیک', strength_strong: 'مضبوط',
+    strength_weak: 'کمزور', strength_fair: 'ٹھیک', strength_strong: 'مضبوط', strength_checking: '...جانچا جا رہا ہے',
     err_weak_score: 'یہ پاس ورڈ آسانی سے اندازہ لگایا جا سکتا ہے۔ مزید منفرد الفاظ، نمبر یا علامتیں شامل کریں۔',
     err_weak_server: 'براہ کرم ایک مضبوط پاس ورڈ منتخب کریں جو اوپر دی گئی تمام شرائط پوری کرتا ہو۔',
   },

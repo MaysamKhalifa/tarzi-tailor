@@ -72,7 +72,7 @@ export const ar = {
     req_length: '8 أحرف على الأقل', req_upper: 'حرف كبير واحد',
     req_lower: 'حرف صغير واحد', req_number: 'رقم واحد', req_symbol: 'رمز خاص واحد',
     match: 'كلمتا المرور متطابقتان', no_match: 'كلمتا المرور غير متطابقتين بعد',
-    strength_weak: 'ضعيفة', strength_fair: 'متوسطة', strength_strong: 'قوية',
+    strength_weak: 'ضعيفة', strength_fair: 'متوسطة', strength_strong: 'قوية', strength_checking: '...جارٍ الفحص',
     err_weak_score: '.كلمة المرور هذه يسهل تخمينها. حاول إضافة كلمات أو أرقام أو رموز أكثر تميزاً',
     err_weak_server: '.يرجى اختيار كلمة مرور أقوى تستوفي جميع المتطلبات أعلاه',
   },

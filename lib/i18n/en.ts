@@ -76,7 +76,7 @@ export const en = {
     req_length: 'At least 8 characters', req_upper: 'One uppercase letter',
     req_lower: 'One lowercase letter', req_number: 'One number', req_symbol: 'One special character',
     match: 'Passwords match', no_match: 'Passwords do not match yet',
-    strength_weak: 'Weak', strength_fair: 'Fair', strength_strong: 'Strong',
+    strength_weak: 'Weak', strength_fair: 'Fair', strength_strong: 'Strong', strength_checking: 'Checking…',
     err_weak_score: 'This password is too easy to guess. Try adding more unique words, numbers, or symbols.',
     err_weak_server: 'Please choose a stronger password that meets all the requirements above.',
   },

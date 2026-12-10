@@ -16,6 +16,8 @@ export interface Profile {
   permit_url: string | null
   languages: string[] | null
   availability: string | null
+  availability_schedule: { days: number[]; startHour: number; endHour: number } | null
+  service_settings: { garments: string[]; turnaround: string } | null
   // i18n preference
   preferred_language: string | null
   // multi-select specialties
@@ -50,6 +52,7 @@ export interface Order {
   status: 'pending' | 'confirmed' | 'in_progress' | 'ready' | 'delivered' | 'cancelled'
   price: number | null
   tailor_price: number | null
+  commission_rate: number | null
   tailor_note: string | null
   decline_reason: string | null
   comments: string | null

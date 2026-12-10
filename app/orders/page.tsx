@@ -33,39 +33,77 @@ function ServiceIcon({ type }: { type: Order['service_type'] }) {
 
 interface QuickAcceptFormProps {
   orderId: string
+  agreedPrice: number | null
   onSuccess: () => void
   onCancel: () => void
 }
 
-function QuickAcceptForm({ orderId, onSuccess, onCancel }: QuickAcceptFormProps) {
+function QuickAcceptForm({ orderId, agreedPrice, onSuccess, onCancel }: QuickAcceptFormProps) {
   const { user } = useApp()
   const { t, isRTL } = useLanguage()
+  // Price is only editable here when the order has no customer-agreed price yet
+  // (legacy/edge-case orders). Whenever the customer already locked in a price
+  // at checkout, the tailor must not be able to overwrite it — see
+  // app/orders/[id]/respond/page.tsx, which treats order.price as fixed.
+  const needsPrice = agreedPrice == null
   const [price, setPrice] = useState('')
   const [note, setNote] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   const handleAccept = async () => {
-    if (!price || isNaN(Number(price)) || Number(price) <= 0) {
+    if (needsPrice && (!price || isNaN(Number(price)) || Number(price) <= 0)) {
       setError('Please enter a valid price.')
       return
     }
     setLoading(true)
     setError('')
     const supabase = createClient()
-    const { error: err } = await supabase
+
+    // Fetch tailor's shop_name for the customer-facing tailor_name field and
+    // notification message (same lookup used by the respond-page accept flow —
+    // without this, orders claimed via quick-accept show "Pending assignment"
+    // forever on the customer's Orders page even after being confirmed).
+    let shopName = user?.user_metadata?.full_name ?? 'Your tailor'
+    if (user?.id) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('shop_name, full_name')
+        .eq('id', user.id)
+        .single()
+      if (profile) shopName = profile.shop_name || profile.full_name || shopName
+    }
+
+    const { data: updated, error: err } = await supabase
       .from('orders')
       .update({
         status: 'confirmed',
-        tailor_price: Number(price),
+        // Only set tailor_price for the no-agreed-price edge case — never
+        // overwrite an already-agreed order.price.
+        ...(needsPrice ? { tailor_price: Number(price) } : {}),
         tailor_note: note || null,
         tailor_id: user?.id,
+        tailor_name: shopName,
       })
       .eq('id', orderId)
+      .select('user_id')
+      .single()
     setLoading(false)
     if (err) {
       setError('Failed to accept order. Try again.')
     } else {
+      // Notify the customer (fire-and-forget — .then() is required to actually
+      // trigger the request; supabase-js query builders are lazy thenables and
+      // a bare un-awaited call silently never sends the request)
+      if (updated?.user_id) {
+        supabase.from('notifications').insert({
+          user_id: updated.user_id,
+          order_id: orderId,
+          type: 'order_accepted',
+          title: 'Order Accepted! 🎉',
+          message: `Your order has been accepted by ${shopName}. You will be contacted for pickup details.`,
+        }).then(() => {})
+      }
       onSuccess()
     }
   }
@@ -82,21 +120,28 @@ function QuickAcceptForm({ orderId, onSuccess, onCancel }: QuickAcceptFormProps)
       }}
     >
       <p style={{ fontSize: 12, fontWeight: 700, color: '#e91e8c', marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
-        {t('orders', 'set_price')}
+        {needsPrice ? t('orders', 'set_price') : t('orders', 'confirm_price')}
       </p>
       <div style={{ marginBottom: 8 }}>
-        <label style={{ fontSize: 11, color: '#757575', fontWeight: 600 }}>{t('orders', 'your_price')} *</label>
-        <div style={{ display: 'flex', alignItems: 'center', marginTop: 4, background: 'white', borderRadius: 8, border: '1px solid #f0f0f0', padding: '8px 10px', gap: 6, flexDirection: isRTL ? 'row-reverse' : 'row' }}>
-          <span style={{ fontSize: 13, color: '#9e9e9e', fontWeight: 600 }}>{t('common', 'aed')}</span>
-          <input
-            type="number"
-            value={price}
-            onChange={e => setPrice(e.target.value)}
-            placeholder="0"
-            min="0"
-            style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14, fontWeight: 700, color: '#1a1a1a', background: 'transparent', textAlign: isRTL ? 'right' : 'left' }}
-          />
-        </div>
+        <label style={{ fontSize: 11, color: '#757575', fontWeight: 600 }}>{t('orders', 'your_price')} {needsPrice && '*'}</label>
+        {needsPrice ? (
+          <div style={{ display: 'flex', alignItems: 'center', marginTop: 4, background: 'white', borderRadius: 8, border: '1px solid #f0f0f0', padding: '8px 10px', gap: 6, flexDirection: isRTL ? 'row-reverse' : 'row' }}>
+            <span style={{ fontSize: 13, color: '#9e9e9e', fontWeight: 600 }}>{t('common', 'aed')}</span>
+            <input
+              type="number"
+              value={price}
+              onChange={e => setPrice(e.target.value)}
+              placeholder="0"
+              min="0"
+              style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14, fontWeight: 700, color: '#1a1a1a', background: 'transparent', textAlign: isRTL ? 'right' : 'left' }}
+            />
+          </div>
+        ) : (
+          // Agreed price is fixed — shown read-only, not editable by the tailor.
+          <div style={{ display: 'flex', alignItems: 'center', marginTop: 4, background: '#f0f0f0', borderRadius: 8, padding: '8px 10px', gap: 6, flexDirection: isRTL ? 'row-reverse' : 'row' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#1a1a1a' }}>{t('common', 'aed')} {agreedPrice}</span>
+          </div>
+        )}
       </div>
       <div style={{ marginBottom: 10 }}>
         <label style={{ fontSize: 11, color: '#757575', fontWeight: 600 }}>{t('orders', 'your_note')}</label>
@@ -222,6 +267,7 @@ function OrderCard({ order, onRefresh }: OrderCardProps) {
       {showAccept ? (
         <QuickAcceptForm
           orderId={order.id}
+          agreedPrice={order.price}
           onSuccess={() => { setShowAccept(false); onRefresh() }}
           onCancel={() => setShowAccept(false)}
         />

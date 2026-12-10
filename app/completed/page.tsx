@@ -65,9 +65,9 @@ function CompletedCard({ order, isRTL, tDelivered, tCancelled, tAed }: {
           <span style={{ fontSize: 15, fontWeight: 800, color: '#1a1a1a', textTransform: 'capitalize' }}>
             {order.garment_type}
           </span>
-          {isDelivered && order.tailor_price != null && (
+          {isDelivered && (order.tailor_price ?? order.price) != null && (
             <span style={{ fontSize: 14, fontWeight: 900, color: '#2e7d32', flexShrink: 0, marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}>
-              {tAed} {order.tailor_price}
+              {tAed} {order.tailor_price ?? order.price}
             </span>
           )}
         </div>
@@ -124,13 +124,18 @@ export default function CompletedPage() {
 
   const delivered = orders.filter(o => o.status === 'delivered')
   const cancelled = orders.filter(o => o.status === 'cancelled')
-  const totalEarned = delivered.reduce((sum, o) => sum + (o.tailor_price ?? 0), 0)
+  const totalGross = delivered.reduce((sum, o) => sum + (o.tailor_price ?? o.price ?? 0), 0)
+  const totalCommission = delivered.reduce((sum, o) => sum + (o.tailor_price ?? o.price ?? 0) * (o.commission_rate ?? 0.10), 0)
+  const totalEarned = totalGross - totalCommission
 
   const displayed = tab === 'delivered' ? delivered : cancelled
 
   const labelDelivered = t('orders', 'delivered')
   const labelCancelled = t('orders', 'cancelled')
   const labelAed = t('common', 'aed')
+  const labelGross = t('orders', 'gross_earnings')
+  const labelCommission = t('orders', 'commission')
+  const labelNet = t('orders', 'net_payout')
 
   return (
     <div style={{ minHeight: '100vh', background: '#f9f9f9', maxWidth: 430, margin: '0 auto' }} dir={isRTL ? 'rtl' : undefined}>
@@ -255,24 +260,36 @@ export default function CompletedPage() {
           </div>
         ) : (
           <>
-            {tab === 'delivered' && totalEarned > 0 && (
+            {tab === 'delivered' && totalGross > 0 && (
               <div style={{
                 background: 'linear-gradient(135deg, #e8f5e9, #f1f8e9)',
                 borderRadius: 12,
-                padding: '12px 16px',
+                padding: '14px 16px',
                 marginBottom: 14,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
                 border: '1px solid #a5d6a7',
-                flexDirection: isRTL ? 'row-reverse' : 'row',
               }}>
-                <TrendingUp size={18} color="#2e7d32" />
-                <div style={{ textAlign: isRTL ? 'right' : 'left' }}>
-                  <p style={{ fontSize: 12, color: '#388e3c', fontWeight: 600 }}>
-                    {labelAed} {t('home', 'earnings')} — {delivered.length} {t('orders', 'completed')}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexDirection: isRTL ? 'row-reverse' : 'row' }}>
+                  <TrendingUp size={18} color="#2e7d32" />
+                  <p style={{ fontSize: 12, color: '#388e3c', fontWeight: 600, textAlign: isRTL ? 'right' : 'left' }}>
+                    {labelNet} — {delivered.length} {t('orders', 'completed')}
                   </p>
-                  <p style={{ fontSize: 20, fontWeight: 900, color: '#2e7d32' }}>{labelAed} {totalEarned.toLocaleString()}</p>
+                </div>
+                <p style={{ fontSize: 24, fontWeight: 900, color: '#2e7d32', marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+                  {labelAed} {totalEarned.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                </p>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', marginTop: 10, paddingTop: 10,
+                  borderTop: '1px solid #c8e6c9', flexDirection: isRTL ? 'row-reverse' : 'row',
+                }}>
+                  <span style={{ fontSize: 11, color: '#66806a' }}>{labelGross}</span>
+                  <span style={{ fontSize: 11, color: '#1a1a1a', fontWeight: 700 }}>{labelAed} {totalGross.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                </div>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', marginTop: 4,
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                }}>
+                  <span style={{ fontSize: 11, color: '#66806a' }}>{labelCommission}</span>
+                  <span style={{ fontSize: 11, color: '#d32f2f', fontWeight: 700 }}>-{labelAed} {totalCommission.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
                 </div>
               </div>
             )}

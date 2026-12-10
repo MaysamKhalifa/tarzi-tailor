@@ -21,39 +21,122 @@ const TURNAROUND_OPTIONS = [
   { value: '2_weeks', label: '2 Weeks' },
 ]
 
+type ServiceKey = 'alterations' | 'from_scratch' | 'upcycling'
+
 export default function ServicesPage() {
   const { user, loading: authLoading } = useApp()
   const router = useRouter()
   const { t, isRTL } = useLanguage()
 
-  const [services, setServices] = useState({
-    alterations: true,
+  const [services, setServices] = useState<Record<ServiceKey, boolean>>({
+    alterations: false,
     from_scratch: false,
     upcycling: false,
   })
-  const [prices, setPrices] = useState({ alterations: '', from_scratch: '', upcycling: '' })
+  const [prices, setPrices] = useState<Record<ServiceKey, string>>({ alterations: '', from_scratch: '', upcycling: '' })
   const [garments, setGarments] = useState<string[]>(['Kandoora', 'Abaya'])
   const [turnaround, setTurnaround] = useState('2_3_days')
+  const [loadingData, setLoadingData] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (authLoading) return
     if (!user) { router.replace('/login'); return }
   }, [user, authLoading, router])
 
+  // Load existing per-tailor pricing from the real tailor_services table —
+  // this is what the onboarding flow, admin page, and customer booking flow
+  // all read/write, unlike the old (unused) profiles.services_json field.
+  useEffect(() => {
+    if (!user) return
+    const loadServices = async () => {
+      const supabase = createClient()
+      const { data } = await supabase
+        .from('tailor_services')
+        .select('service_type, price_from')
+        .eq('tailor_id', user.id)
+
+      if (data) {
+        const nextServices: Record<ServiceKey, boolean> = { alterations: false, from_scratch: false, upcycling: false }
+        const nextPrices: Record<ServiceKey, string> = { alterations: '', from_scratch: '', upcycling: '' }
+        data.forEach(row => {
+          const key = row.service_type as ServiceKey
+          if (key in nextServices) {
+            nextServices[key] = true
+            nextPrices[key] = String(row.price_from)
+          }
+        })
+        setServices(nextServices)
+        setPrices(nextPrices)
+      }
+      setLoadingData(false)
+    }
+    loadServices()
+  }, [user])
+
+  // Load any previously-saved garment specialties / turnaround time
+  useEffect(() => {
+    if (!user) return
+    const supabase = createClient()
+    supabase
+      .from('profiles')
+      .select('service_settings')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const settings = data?.service_settings as { garments?: string[]; turnaround?: string } | null
+        if (settings) {
+          if (Array.isArray(settings.garments)) setGarments(settings.garments)
+          if (typeof settings.turnaround === 'string') setTurnaround(settings.turnaround)
+        }
+      })
+  }, [user])
+
   const toggleGarment = (g: string) =>
     setGarments(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g])
 
   const handleSave = async () => {
     if (!user) return
+    setError('')
+
+    const enabledKeys = (Object.keys(services) as ServiceKey[]).filter(k => services[k])
+    const disabledKeys = (Object.keys(services) as ServiceKey[]).filter(k => !services[k])
+
+    for (const key of enabledKeys) {
+      const val = prices[key].trim()
+      if (!val || isNaN(Number(val)) || Number(val) <= 0) {
+        setError(t('services', 'err_price'))
+        return
+      }
+    }
+
     setSaving(true)
     const supabase = createClient()
-    await supabase.from('profiles').upsert({
+
+    const ops = []
+    if (enabledKeys.length > 0) {
+      ops.push(supabase.from('tailor_services').upsert(
+        enabledKeys.map(key => ({ tailor_id: user.id, service_type: key, price_from: Number(prices[key]) })),
+        { onConflict: 'tailor_id,service_type' }
+      ))
+    }
+    if (disabledKeys.length > 0) {
+      ops.push(supabase.from('tailor_services').delete().eq('tailor_id', user.id).in('service_type', disabledKeys))
+    }
+    ops.push(supabase.from('profiles').upsert({
       id: user.id,
-      services_json: JSON.stringify({ services, prices, garments, turnaround }),
-    })
+      service_settings: { garments, turnaround },
+    }))
+
+    const results = await Promise.all(ops)
     setSaving(false)
+
+    if (results.some(r => r.error)) {
+      setError(t('services', 'err_save'))
+      return
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -79,6 +162,12 @@ export default function ServicesPage() {
       <PageHeader title={t('services', 'title')} showBack={false} />
 
       <div className="px-5 py-4 flex flex-col gap-5">
+
+        {error && (
+          <div style={{ background: '#fff5f5', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', color: '#dc2626', fontSize: 13 }}>
+            {error}
+          </div>
+        )}
 
         {/* Service toggles */}
         <div>
@@ -182,10 +271,10 @@ export default function ServicesPage() {
         {/* Save */}
         <button
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || loadingData}
           className="w-full py-4 rounded-full text-white font-bold text-base flex items-center justify-center gap-2"
           style={{
-            background: saved ? '#4caf50' : saving ? '#f9a0c8' : 'linear-gradient(135deg, #e91e8c 0%, #f06292 100%)',
+            background: saved ? '#4caf50' : (saving || loadingData) ? '#f9a0c8' : 'linear-gradient(135deg, #e91e8c 0%, #f06292 100%)',
             boxShadow: '0 4px 15px rgba(233,30,140,0.3)',
           }}
         >

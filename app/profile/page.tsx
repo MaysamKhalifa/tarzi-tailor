@@ -21,13 +21,13 @@ const SPECIALTIES = [
   'All Types',
 ]
 
-const LANGUAGE_OPTIONS: { code: string; label: string }[] = [
-  { code: 'English',  label: 'English' },
-  { code: 'Arabic',   label: 'عربي' },
-  { code: 'Urdu',     label: 'اردو' },
-  { code: 'Hindi',    label: 'हिंदी' },
-  { code: 'French',   label: 'Français' },
-  { code: 'Filipino', label: 'Filipino' },
+const LANGUAGE_OPTIONS: { code: string; labelKey: 'lang_en' | 'lang_ar' | 'lang_ur' | 'lang_hi' | 'lang_fr' | 'lang_tl' }[] = [
+  { code: 'en', labelKey: 'lang_en' },
+  { code: 'ar', labelKey: 'lang_ar' },
+  { code: 'ur', labelKey: 'lang_ur' },
+  { code: 'hi', labelKey: 'lang_hi' },
+  { code: 'fr', labelKey: 'lang_fr' },
+  { code: 'tl', labelKey: 'lang_tl' },
 ]
 
 const APP_LANGUAGES: { code: Language; label: string }[] = [
@@ -607,7 +607,7 @@ export default function ProfilePage() {
                     transition: 'all 0.15s',
                   }}
                 >
-                  {opt.label}
+                  {t('onboarding', opt.labelKey)}
                 </button>
               )
             })}

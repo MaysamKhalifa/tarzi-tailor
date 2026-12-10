@@ -37,7 +37,10 @@ export default function SchedulePage() {
   const [startHour, setStartHour] = useState(9)
   const [endHour, setEndHour] = useState(18)
   const [upcomingOrders, setUpcomingOrders] = useState<Order[]>([])
+  const [loadingSchedule, setLoadingSchedule] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
   const weekDates = getWeekDates()
   const today = new Date()
 
@@ -65,6 +68,23 @@ export default function SchedulePage() {
       .lte('pickup_date', in14Days)
       .order('pickup_date', { ascending: true })
       .then(({ data }) => setUpcomingOrders(data || []))
+
+    // Load any previously-saved schedule
+    supabase
+      .from('profiles')
+      .select('availability_schedule')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const schedule = data?.availability_schedule as { days?: number[]; startHour?: number; endHour?: number } | null
+        if (schedule) {
+          if (Array.isArray(schedule.days)) setAvailableDays(schedule.days)
+          if (typeof schedule.startHour === 'number') setStartHour(schedule.startHour)
+          if (typeof schedule.endHour === 'number') setEndHour(schedule.endHour)
+        }
+        setLoadingSchedule(false)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading, router])
 
   const toggleDay = (idx: number) => {
@@ -73,7 +93,20 @@ export default function SchedulePage() {
     )
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!user) return
+    setError('')
+    setSaving(true)
+    const supabase = createClient()
+    const { error: err } = await supabase.from('profiles').upsert({
+      id: user.id,
+      availability_schedule: { days: availableDays, startHour, endHour },
+    })
+    setSaving(false)
+    if (err) {
+      setError(t('schedule', 'err_save'))
+      return
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -94,6 +127,12 @@ export default function SchedulePage() {
       <PageHeader title={t('schedule', 'title')} showBack={false} />
 
       <div className="px-5 py-4 flex flex-col gap-5">
+
+        {error && (
+          <div style={{ background: '#fff5f5', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', color: '#dc2626', fontSize: 13 }}>
+            {error}
+          </div>
+        )}
 
         {/* Week view */}
         <div>
@@ -205,14 +244,15 @@ export default function SchedulePage() {
         {/* Save */}
         <button
           onClick={handleSave}
+          disabled={saving || loadingSchedule}
           className="w-full py-4 rounded-full text-white font-bold text-base flex items-center justify-center gap-2"
           style={{
-            background: saved ? '#4caf50' : 'linear-gradient(135deg, #e91e8c 0%, #f06292 100%)',
+            background: saved ? '#4caf50' : (saving || loadingSchedule) ? '#f9a0c8' : 'linear-gradient(135deg, #e91e8c 0%, #f06292 100%)',
             boxShadow: '0 4px 15px rgba(233,30,140,0.3)',
           }}
         >
           <Save size={18} />
-          {saved ? t('schedule', 'saved') : t('schedule', 'save_schedule')}
+          {saved ? t('schedule', 'saved') : saving ? t('common', 'uploading') : t('schedule', 'save_schedule')}
         </button>
       </div>
 

@@ -156,6 +156,7 @@ export const en = {
     no_done: 'No completed orders',
     order_num: 'Order', service: 'Service', garment: 'Garment',
     customer: 'Customer', pickup: 'Pickup', price: 'Price',
+    gross_earnings: 'Gross Earnings', commission: 'Tarzi Commission', net_payout: 'Net Payout',
     alterations: 'Alterations', from_scratch: 'From Scratch', upcycling: 'Upcycling',
     accept: 'Accept', decline: 'Decline', chat: 'Chat',
     mark_progress: 'Mark In Progress', mark_ready: 'Mark Ready', mark_delivered: 'Mark Delivered',
@@ -188,12 +189,15 @@ export const en = {
     fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
     from: 'From', to: 'To', save_schedule: 'Save Schedule', saved: 'Schedule saved!',
     info: 'Set your regular availability so customers can plan their bookings.',
+    err_save: 'Failed to save. Please try again.',
   },
   services: {
     title: 'My Services', subtitle: 'Manage the services you offer',
     add_service: 'Add Service', price: 'Price (AED)',
     name: 'Service Name', desc: 'Description (optional)',
     save: 'Save Services', info: 'Define your service offerings and pricing for customers.',
+    err_price: 'Please enter a valid price for each enabled service.',
+    err_save: 'Failed to save. Please try again.',
   },
   notifications: {
     title: 'Notifications', no_notif: 'No notifications', no_notif_sub: "You're all caught up!",

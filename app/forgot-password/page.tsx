@@ -27,9 +27,20 @@ export default function ForgotPasswordPage() {
 
   const sendReset = async (targetEmail: string) => {
     const supabase = createClient()
-    return supabase.auth.resetPasswordForEmail(targetEmail, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    })
+    // On production, force the canonical domain rather than trusting
+    // window.location.origin: Supabase only honors redirectTo when it
+    // exactly matches an entry in Authentication -> URL Configuration ->
+    // Redirect URLs, and a mismatched origin would otherwise send a
+    // redirectTo that's silently rejected (falling back to the project's
+    // Site URL instead). On any other origin -- a Vercel preview
+    // deployment, localhost -- fall back to the current origin so the
+    // email link loops back to that same deployment instead of always
+    // pointing at production (needs that origin allowlisted in Supabase
+    // too, e.g. via a Vercel-preview wildcard entry).
+    const { hostname, origin } = window.location
+    const isProduction = hostname === 'tailors.tarzi.ae'
+    const redirectTo = isProduction ? 'https://tailors.tarzi.ae/reset-password' : `${origin}/reset-password`
+    return supabase.auth.resetPasswordForEmail(targetEmail, { redirectTo })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2, Scissors } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import PasswordField, { isPasswordValid } from '@/components/PasswordField'
 import type { Language } from '@/lib/i18n'
 
 export default function SignupPage() {
@@ -13,6 +14,7 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,14 +36,20 @@ export default function SignupPage() {
   const onFocus = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e91e8c' }
   const onBlur  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e8e8e8' }
 
+  const passwordUserInputs = [fullName, email, email.split('@')[0], 'tarzi'].filter(Boolean)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
 
     if (!fullName.trim()) { setError(t('onboarding', 'err_name')); return }
     if (!phone.trim())    { setError(t('onboarding', 'err_phone')); return }
-    if (password.length < 8) { setError(t('auth', 'err_password_length')); return }
-    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(password)) { setError(t('auth', 'err_password_weak')); return }
+    // Validate synchronously here rather than trusting the `passwordValid`
+    // state alone -- that state is set from a child useEffect, so a fast
+    // type-then-submit (e.g. browser autofill + Enter) can race ahead of it.
+    if (!isPasswordValid(password, confirmPassword, passwordUserInputs)) {
+      setError(t('password_field', 'err_weak_score')); return
+    }
 
     setLoading(true)
 
@@ -63,7 +71,12 @@ export default function SignupPage() {
 
       if (authError) {
         console.error('[signup] auth.signUp failed:', authError.status, authError.message)
-        setError(authError.message)
+        // Supabase's own server-side password policy rejected it even though
+        // our client-side check (and its own strength meter) allowed it --
+        // show a translated message rather than Supabase's raw English one.
+        const isWeakPassword = authError.code === 'weak_password'
+          || /password/i.test(authError.message) && /weak|characters|should contain/i.test(authError.message)
+        setError(isWeakPassword ? t('password_field', 'err_weak_server') : authError.message)
         setLoading(false)
         return
       }
@@ -191,18 +204,13 @@ export default function SignupPage() {
               style={inputStyle} required autoComplete="email" />
           </div>
 
-          {/* Password */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#3a3a3a', textAlign: isRTL ? 'right' : 'left' }}>
-              {t('auth', 'password')} <span style={{ color: '#e91e8c' }}>*</span>
-            </label>
-            <input type="password" placeholder="8+ chars, upper, lower, number & symbol" value={password}
-              onChange={e => setPassword(e.target.value)} onFocus={onFocus} onBlur={onBlur}
-              style={inputStyle} required autoComplete="new-password" />
-            <p style={{ fontSize: 11, color: '#9e9e9e', margin: 0, textAlign: isRTL ? 'right' : 'left' }}>
-              {t('auth', 'password_hint')}
-            </p>
-          </div>
+          <PasswordField
+            password={password}
+            confirmPassword={confirmPassword}
+            onPasswordChange={setPassword}
+            onConfirmPasswordChange={setConfirmPassword}
+            userInputs={passwordUserInputs}
+          />
 
           {/* Phone */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

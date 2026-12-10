@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { Loader2, Eye, EyeOff, CheckCircle, XCircle, ShieldCheck } from 'lucide-react'
+import { Loader2, CheckCircle, XCircle, ShieldCheck } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import PasswordField, { isPasswordValid } from '@/components/PasswordField'
 
 // Link-based reset via Supabase's token_hash method (not PKCE/implicit):
 // the email link is {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery,
@@ -27,7 +28,7 @@ export default function ResetPasswordPage() {
   const [verifyError, setVerifyError] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [userEmail, setUserEmail] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,6 +56,10 @@ export default function ResetPasswordPage() {
         setStatus('invalid')
         return
       }
+      // Pass the now-authenticated user's own email to the strength meter so
+      // identity-based passwords (e.g. "Tarzi-" + their email) score low.
+      const { data: userData } = await supabase.auth.getUser()
+      if (userData.user?.email) setUserEmail(userData.user.email)
       setStatus('ready')
     } catch (err) {
       console.error('[reset-password] Unexpected error verifying link:', err)
@@ -62,23 +67,17 @@ export default function ResetPasswordPage() {
     }
   }
 
-  const inputStyle: React.CSSProperties = {
-    border: '1.5px solid #e8e8e8', background: '#fafafa',
-    borderRadius: 12, padding: '12px 14px', fontSize: 15,
-    width: '100%', outline: 'none', boxSizing: 'border-box', color: '#1a1a1a',
-    textAlign: isRTL ? 'right' : 'left',
-    direction: isRTL ? 'rtl' : 'ltr',
-  }
-  const onFocus = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e91e8c' }
-  const onBlur  = (e: React.FocusEvent<HTMLInputElement>) => { e.target.style.borderColor = '#e8e8e8' }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
     if (!password || !confirmPassword) { setError(t('reset_password', 'err_required')); return }
-    if (password.length < 8) { setError(t('reset_password', 'err_length')); return }
-    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(password)) { setError(t('reset_password', 'err_weak')); return }
-    if (password !== confirmPassword) { setError(t('reset_password', 'err_match')); return }
+    // Validate synchronously here rather than trusting a state value fed by
+    // a child useEffect, which can lag a fast type-then-submit sequence.
+    const userInputs = [userEmail, userEmail.split('@')[0], 'tarzi'].filter(Boolean)
+    if (!isPasswordValid(password, confirmPassword, userInputs)) {
+      setError(t('password_field', 'err_weak_score')); return
+    }
     setSaving(true)
 
     try {
@@ -86,7 +85,9 @@ export default function ResetPasswordPage() {
       const { error: err } = await supabase.auth.updateUser({ password })
       if (err) {
         console.error('[reset-password] updateUser failed:', err.status, err.message)
-        setError(err.message)
+        const isWeakPassword = err.code === 'weak_password'
+          || /password/i.test(err.message) && /weak|characters|should contain/i.test(err.message)
+        setError(isWeakPassword ? t('password_field', 'err_weak_server') : err.message)
         setSaving(false)
         return
       }
@@ -205,36 +206,13 @@ export default function ResetPasswordPage() {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#3a3a3a', textAlign: isRTL ? 'right' : 'left' }}>
-              {t('reset_password', 'password')}
-            </label>
-            <div style={{ position: 'relative' }}>
-              <input type={showPassword ? 'text' : 'password'} placeholder={t('reset_password', 'placeholder_password')} value={password}
-                onChange={e => setPassword(e.target.value)} onFocus={onFocus} onBlur={onBlur}
-                style={{ ...inputStyle, paddingRight: 44 }} required autoComplete="new-password" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)}
-                style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#9e9e9e', cursor: 'pointer' }}>
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            <p style={{ fontSize: 11, color: '#9e9e9e', margin: 0 }}>{t('reset_password', 'password_hint')}</p>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#3a3a3a', textAlign: isRTL ? 'right' : 'left' }}>
-              {t('reset_password', 'confirm_password')}
-            </label>
-            <div style={{ position: 'relative' }}>
-              <input type={showPassword ? 'text' : 'password'} placeholder={t('reset_password', 'placeholder_confirm')} value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)} onFocus={onFocus} onBlur={onBlur}
-                style={{ ...inputStyle, paddingRight: 44 }} required autoComplete="new-password" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)}
-                style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#9e9e9e', cursor: 'pointer' }}>
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </div>
+          <PasswordField
+            password={password}
+            confirmPassword={confirmPassword}
+            onPasswordChange={setPassword}
+            onConfirmPasswordChange={setConfirmPassword}
+            userInputs={[userEmail, userEmail.split('@')[0], 'tarzi'].filter(Boolean)}
+          />
 
           <button type="submit" disabled={saving} style={{
             background: saving ? 'linear-gradient(135deg, #f48fb1, #f8bbd0)' : 'linear-gradient(135deg, #e91e8c, #f06292)',

@@ -8,6 +8,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 const GARMENT_OPTIONS = [
   'Kandoora', 'Abaya', 'Suit', 'Dress', 'Shirt', 'Blouse', 'Trousers',
@@ -25,6 +26,7 @@ export default function ServicesPage() {
   const { user, loading: authLoading } = useApp()
   const router = useRouter()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('services', 'title'))
 
   const [services, setServices] = useState({
     alterations: true,

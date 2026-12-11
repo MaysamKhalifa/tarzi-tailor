@@ -8,6 +8,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order } from '@/types/database'
 
 const HOURS = Array.from({ length: 17 }, (_, i) => {
@@ -33,6 +34,7 @@ export default function SchedulePage() {
   const { user, loading: authLoading } = useApp()
   const router = useRouter()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('schedule', 'title'))
   const [availableDays, setAvailableDays] = useState<number[]>([0, 1, 2, 3, 6]) // Mon-Thu + Sun
   const [startHour, setStartHour] = useState(9)
   const [endHour, setEndHour] = useState(18)

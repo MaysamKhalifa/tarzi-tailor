@@ -76,6 +76,11 @@ export const ur = {
     err_weak_score: 'یہ پاس ورڈ آسانی سے اندازہ لگایا جا سکتا ہے۔ مزید منفرد الفاظ، نمبر یا علامتیں شامل کریں۔',
     err_weak_server: 'براہ کرم ایک مضبوط پاس ورڈ منتخب کریں جو اوپر دی گئی تمام شرائط پوری کرتا ہو۔',
   },
+  phone_field: {
+    country: 'ملکی کوڈ', placeholder_generic: 'فون نمبر',
+    err_invalid_uae: 'ایک درست یو اے ای موبائل نمبر درج کریں، مثلاً 050 000 0000',
+    err_invalid_generic: 'ایک درست فون نمبر درج کریں',
+  },
   change_password: {
     title: 'پاس ورڈ تبدیل کریں',
     current_password: 'موجودہ پاس ورڈ', placeholder_current: 'اپنا موجودہ پاس ورڈ درج کریں',

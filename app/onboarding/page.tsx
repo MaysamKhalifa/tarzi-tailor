@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
+import PhoneField from '@/components/PhoneField'
 import { Check, Loader2, ChevronRight, Upload } from 'lucide-react'
 
 // ─── Specialty options ────────────────────────────────────────────────────────
@@ -77,9 +79,13 @@ export default function OnboardingPage() {
 
   // ── Step state ────────────────────────────────────────────────────────────
   const [step, setStep] = useState<Step>('step1')
+  const stepTitleKey = step === 'step1' ? 'step1_title' : step === 'step2' ? 'step2_title'
+    : step === 'step3' ? 'step3_title' : step === 'step4' ? 'step4_title' : null
+  usePageTitle(stepTitleKey ? t('onboarding', stepTitleKey) : t('home', 'dashboard'))
 
   // ── Form fields ───────────────────────────────────────────────────────────
   const [form, setForm] = useState<FormState>({ ownerName: '', shopName: '', phone: '', shopAddress: '', availability: '' })
+  const [phoneValid, setPhoneValid] = useState(false)
   const [selected, setSelected] = useState<string[]>([])            // specialties
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([])
   const [pricing, setPricing] = useState<Pricing>({ alterations: '', from_scratch: '', upcycling: '' })
@@ -159,7 +165,7 @@ export default function OnboardingPage() {
     const errs: FieldErrors = {}
     if (!form.ownerName.trim()) errs.ownerName = t('onboarding', 'err_name')
     if (!form.shopName.trim()) errs.shopName = t('onboarding', 'err_name')
-    if (!form.phone.trim())    errs.phone    = t('onboarding', 'err_phone')
+    if (!phoneValid) errs.phone = form.phone.trim() ? t('phone_field', 'err_invalid_generic') : t('onboarding', 'err_phone')
     if (!form.shopAddress.trim()) errs.shopAddress = t('onboarding', 'err_name')
     setErrors(errs)
     return Object.keys(errs).length === 0
@@ -448,19 +454,15 @@ export default function OnboardingPage() {
           </div>
 
           {/* Phone */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={labelStyle}>
-              {t('auth', 'phone')} <span style={{ color: '#e91e8c' }}>*</span>
-            </label>
-            <input
-              type="tel"
-              placeholder="+971 50 000 0000"
+          <div>
+            <PhoneField
               value={form.phone}
-              onChange={e => updateForm('phone', e.target.value)}
-              onFocus={onFocus} onBlur={onBlur}
-              style={{ ...inputStyle, borderColor: errors.phone ? '#dc2626' : '#e8e8e8' }}
+              onChange={v => updateForm('phone', v)}
+              onValidityChange={setPhoneValid}
+              label={t('auth', 'phone')}
+              required
             />
-            {errors.phone && <p style={{ fontSize: 12, color: '#dc2626', margin: 0 }}>{errors.phone}</p>}
+            {errors.phone && <p style={{ fontSize: 12, color: '#dc2626', margin: '4px 0 0' }}>{errors.phone}</p>}
           </div>
 
           {/* Shop Address */}

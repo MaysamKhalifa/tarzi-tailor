@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import BottomNav from '@/components/layout/BottomNav'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order } from '@/types/database'
 
 type ActiveStatus = 'confirmed' | 'in_progress' | 'ready'
@@ -216,6 +217,7 @@ function ActiveOrderCard({ order, onUpdate }: ActiveOrderCardProps) {
 export default function ActivePage() {
   const { user } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('orders', 'active'))
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('confirmed')

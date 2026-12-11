@@ -5,9 +5,11 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2, Mail, CheckCircle } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 export default function ForgotPasswordPage() {
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('forgot_password', 'title'))
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

@@ -6,9 +6,11 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Mail, RefreshCw, CheckCircle, ShieldCheck } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 function VerifyEmailForm() {
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('auth', 'check_inbox'))
   const searchParams = useSearchParams()
   const email = searchParams.get('email') || ''
 

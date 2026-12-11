@@ -6,11 +6,13 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2, Mail, ShieldCheck, Scissors } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Language } from '@/lib/i18n'
 
 export default function LoginPage() {
   const router = useRouter()
   const { t, isRTL, setLanguage, lang } = useLanguage()
+  usePageTitle(t('auth', 'login_title'))
 
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')

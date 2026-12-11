@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import { ArrowLeft, ArrowRight, ArrowUp, Loader2 } from 'lucide-react'
 import type { Order, ChatMessage } from '@/types/database'
 
@@ -46,6 +47,7 @@ export default function ChatThreadPage({ params }: { params: Promise<{ orderId: 
   const { user, profile, loading: authLoading } = useApp()
   const { t, isRTL } = useLanguage()
   const [order, setOrder] = useState<Order | null>(null)
+  usePageTitle(order?.customer_name || t('chat', 'title'))
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(true)

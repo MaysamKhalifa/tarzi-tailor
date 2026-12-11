@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import PageHeader from '@/components/layout/PageHeader'
 import type { Order, Measurement } from '@/types/database'
 
@@ -90,6 +91,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const { id } = use(params)
   const router = useRouter()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('orders', 'order_details'))
   const [order, setOrder] = useState<Order | null>(null)
   const [customer, setCustomer] = useState<{ id: string; full_name: string | null; phone: string | null } | null>(null)
   const [measurement, setMeasurement] = useState<Measurement | null>(null)

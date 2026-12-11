@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 type Status = 'loading' | 'success' | 'error'
 
 export default function AuthCallbackPage() {
   const router = useRouter()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('reset_password', 'verifying'))
   const [status, setStatus] = useState<Status>('loading')
   const [message, setMessage] = useState('')
 

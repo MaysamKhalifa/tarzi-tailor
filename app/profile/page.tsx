@@ -7,6 +7,8 @@ import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import BottomNav from '@/components/layout/BottomNav'
 import { Camera, Loader2, CheckCircle, Trash2, ImagePlus, Upload } from 'lucide-react'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
+import PhoneField from '@/components/PhoneField'
 import type { PortfolioItem } from '@/types/database'
 import type { Language } from '@/lib/i18n'
 
@@ -55,6 +57,7 @@ export default function ProfilePage() {
   const router = useRouter()
   const { user, profile, loading: authLoading, refreshProfile } = useApp()
   const { t, lang, setLanguage, isRTL } = useLanguage()
+  usePageTitle(t('profile', 'title'))
 
   const [form, setForm] = useState<ProfileForm>({
     full_name: '',
@@ -71,6 +74,7 @@ export default function ProfilePage() {
     permit_url: '',
   })
 
+  const [phoneValid, setPhoneValid] = useState(true)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
@@ -279,6 +283,7 @@ export default function ProfilePage() {
   // ---------- Save ----------
   const handleSave = async () => {
     if (!user) return
+    if (form.phone && !phoneValid) { setError(t('phone_field', 'err_invalid_generic')); return }
     setSaving(true)
     setError('')
     const supabase = createClient()
@@ -495,10 +500,12 @@ export default function ProfilePage() {
               <label style={labelStyle}>{t('profile', 'full_name')}</label>
               <input style={inputStyle} value={form.full_name} onChange={set('full_name')} placeholder="Your full name" />
             </div>
-            <div>
-              <label style={labelStyle}>{t('profile', 'phone')}</label>
-              <input style={inputStyle} value={form.phone} onChange={set('phone')} placeholder="+971 50 000 0000" type="tel" />
-            </div>
+            <PhoneField
+              value={form.phone}
+              onChange={v => setForm(prev => ({ ...prev, phone: v }))}
+              onValidityChange={setPhoneValid}
+              label={t('profile', 'phone')}
+            />
             <div>
               <label style={labelStyle}>{t('profile', 'email')}</label>
               <input

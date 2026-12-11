@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import BottomNav from '@/components/layout/BottomNav'
 import {
   Bell,
@@ -68,6 +69,7 @@ export default function HomePage() {
   const router = useRouter()
   const { user, profile, loading: authLoading } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('home', 'dashboard'))
   const [orders, setOrders] = useState<Order[]>([])
   const [ordersLoading, setOrdersLoading] = useState(true)
 

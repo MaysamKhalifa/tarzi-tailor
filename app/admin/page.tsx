@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import {
   Check, X, MessageSquare, ChevronDown, ChevronUp,
   Loader2, LogOut, ExternalLink, Clock, AlertCircle
@@ -61,6 +62,7 @@ function StatusBadge({ status }: { status: ApprovalStatus | null }) {
 // ─── Main component ─────────────────────────────────────────────────────────────
 export default function AdminPage() {
   const router = useRouter()
+  usePageTitle('Tarzi Admin')
 
   const [adminUser, setAdminUser] = useState<{ id: string; email: string } | null>(null)
   const [authLoading, setAuthLoading] = useState(true)

@@ -9,6 +9,7 @@ import { useLanguage } from '@/lib/context/LanguageContext'
 import PageHeader from '@/components/layout/PageHeader'
 import BottomNav from '@/components/layout/BottomNav'
 import { Scissors, Search, Loader2 } from 'lucide-react'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order, ChatMessage } from '@/types/database'
 
 interface ConversationItem {
@@ -44,6 +45,7 @@ export default function ChatListPage() {
   const router = useRouter()
   const { user, loading: authLoading } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('chat', 'title'))
   const [conversations, setConversations] = useState<ConversationItem[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')

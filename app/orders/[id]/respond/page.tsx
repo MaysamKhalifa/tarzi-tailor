@@ -6,6 +6,7 @@ import { CheckCircle, XCircle, Calendar, Clock, Scissors, Sparkles, RefreshCw } 
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import PageHeader from '@/components/layout/PageHeader'
 import type { Order } from '@/types/database'
 
@@ -43,6 +44,7 @@ export default function RespondPage({ params }: { params: Promise<{ id: string }
   const searchParams = useSearchParams()
   const { user } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('orders', 'accept_order'))
 
   const defaultAction = searchParams.get('action') === 'decline' ? 'decline' : 'accept'
   const [selected, setSelected] = useState<'accept' | 'decline'>(defaultAction)

@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Loader2, CheckCircle, XCircle, ShieldCheck } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import PasswordField, { isPasswordValid } from '@/components/PasswordField'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 // Link-based reset via Supabase's token_hash method (not PKCE/implicit):
 // the email link is {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery,
@@ -23,6 +24,7 @@ type Status = 'loading' | 'awaiting_continue' | 'verifying' | 'ready' | 'success
 export default function ResetPasswordPage() {
   const router = useRouter()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('reset_password', 'title'))
   const [status, setStatus] = useState<Status>('loading')
   const [tokenHash, setTokenHash] = useState('')
   const [verifyError, setVerifyError] = useState('')

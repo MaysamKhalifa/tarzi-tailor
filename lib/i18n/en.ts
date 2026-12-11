@@ -80,6 +80,11 @@ export const en = {
     err_weak_score: 'This password is too easy to guess. Try adding more unique words, numbers, or symbols.',
     err_weak_server: 'Please choose a stronger password that meets all the requirements above.',
   },
+  phone_field: {
+    country: 'Country code', placeholder_generic: 'Phone number',
+    err_invalid_uae: 'Enter a valid UAE mobile number, e.g. 050 000 0000',
+    err_invalid_generic: 'Enter a valid phone number',
+  },
   change_password: {
     title: 'Change Password',
     current_password: 'Current Password', placeholder_current: 'Enter your current password',

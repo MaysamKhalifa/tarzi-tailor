@@ -7,12 +7,14 @@ import BottomNav from '@/components/layout/BottomNav'
 import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order } from '@/types/database'
 
 export default function ReviewsPage() {
   const { user, loading: authLoading } = useApp()
   const router = useRouter()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('reviews', 'title'))
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 

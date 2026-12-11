@@ -76,6 +76,11 @@ export const ar = {
     err_weak_score: '.كلمة المرور هذه يسهل تخمينها. حاول إضافة كلمات أو أرقام أو رموز أكثر تميزاً',
     err_weak_server: '.يرجى اختيار كلمة مرور أقوى تستوفي جميع المتطلبات أعلاه',
   },
+  phone_field: {
+    country: 'رمز الدولة', placeholder_generic: 'رقم الهاتف',
+    err_invalid_uae: '050 000 0000 :أدخل رقم هاتف إماراتي صحيح، مثل',
+    err_invalid_generic: 'أدخل رقم هاتف صحيح',
+  },
   change_password: {
     title: 'تغيير كلمة المرور',
     current_password: 'كلمة المرور الحالية', placeholder_current: 'أدخل كلمة المرور الحالية',

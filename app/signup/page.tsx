@@ -6,16 +6,20 @@ import { createClient } from '@/lib/supabase/client'
 import { Loader2, Scissors } from 'lucide-react'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import PasswordField, { isPasswordValid } from '@/components/PasswordField'
+import PhoneField from '@/components/PhoneField'
 import type { Language } from '@/lib/i18n'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 export default function SignupPage() {
   const { t, isRTL, setLanguage, lang } = useLanguage()
+  usePageTitle(t('auth', 'signup_title'))
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [phone, setPhone] = useState('')
+  const [phoneValid, setPhoneValid] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -43,7 +47,7 @@ export default function SignupPage() {
     setError(null)
 
     if (!fullName.trim()) { setError(t('onboarding', 'err_name')); return }
-    if (!phone.trim())    { setError(t('onboarding', 'err_phone')); return }
+    if (!phoneValid) { setError(phone.trim() ? t('phone_field', 'err_invalid_generic') : t('onboarding', 'err_phone')); return }
     // Validate here (not a state value fed by a child useEffect, which can
     // lag a fast type-then-submit sequence) -- this awaits the lazy-loaded
     // zxcvbn dictionaries if they haven't finished loading yet, so submit
@@ -214,17 +218,16 @@ export default function SignupPage() {
           />
 
           {/* Phone */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: '#3a3a3a', textAlign: isRTL ? 'right' : 'left' }}>
-              {t('auth', 'phone')} <span style={{ color: '#e91e8c' }}>*</span>
-            </label>
-            <input type="tel" placeholder="+971 50 000 0000" value={phone}
-              onChange={e => setPhone(e.target.value)} onFocus={onFocus} onBlur={onBlur}
-              style={inputStyle} required autoComplete="tel" />
-            <p style={{ fontSize: 11, color: '#9e9e9e', margin: 0, textAlign: isRTL ? 'right' : 'left' }}>
-              {t('auth', 'phone_hint')}
-            </p>
-          </div>
+          <PhoneField
+            value={phone}
+            onChange={setPhone}
+            onValidityChange={setPhoneValid}
+            label={t('auth', 'phone')}
+            required
+          />
+          <p style={{ fontSize: 11, color: '#9e9e9e', margin: '-10px 0 0', textAlign: isRTL ? 'right' : 'left' }}>
+            {t('auth', 'phone_hint')}
+          </p>
 
           <button type="submit" disabled={loading} style={{
             background: loading

@@ -11,11 +11,13 @@ import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import { createClient } from '@/lib/supabase/client'
 import type { Language } from '@/lib/i18n'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 
 export default function SettingsPage() {
   const router = useRouter()
   const { user, profile } = useApp()
   const { t, lang, setLanguage, isRTL } = useLanguage()
+  usePageTitle(t('nav', 'settings'))
 
   const handleLogout = async () => {
     try {

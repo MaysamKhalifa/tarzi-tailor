@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useApp } from '@/lib/context/AppContext'
 import { useLanguage } from '@/lib/context/LanguageContext'
 import BottomNav from '@/components/layout/BottomNav'
+import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import type { Order } from '@/types/database'
 
 type Tab = 'delivered' | 'cancelled'
@@ -101,6 +102,7 @@ function CompletedCard({ order, isRTL, tDelivered, tCancelled, tAed }: {
 export default function CompletedPage() {
   const { user } = useApp()
   const { t, isRTL } = useLanguage()
+  usePageTitle(t('orders', 'completed'))
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('delivered')

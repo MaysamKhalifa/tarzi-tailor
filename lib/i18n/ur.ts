@@ -76,6 +76,17 @@ export const ur = {
     err_weak_score: 'یہ پاس ورڈ آسانی سے اندازہ لگایا جا سکتا ہے۔ مزید منفرد الفاظ، نمبر یا علامتیں شامل کریں۔',
     err_weak_server: 'براہ کرم ایک مضبوط پاس ورڈ منتخب کریں جو اوپر دی گئی تمام شرائط پوری کرتا ہو۔',
   },
+  change_password: {
+    title: 'پاس ورڈ تبدیل کریں',
+    current_password: 'موجودہ پاس ورڈ', placeholder_current: 'اپنا موجودہ پاس ورڈ درج کریں',
+    new_password: 'نیا پاس ورڈ',
+    save_btn: 'پاس ورڈ اپڈیٹ کریں', saving: '...اپڈیٹ ہو رہا ہے',
+    err_current_required: 'براہ کرم اپنا موجودہ پاس ورڈ درج کریں',
+    err_current_incorrect: 'موجودہ پاس ورڈ غلط ہے',
+    err_generic: 'کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔',
+    success_title: '!پاس ورڈ اپڈیٹ ہو گیا', success_sub: '.آپ کا پاس ورڈ کامیابی سے تبدیل ہو گیا ہے',
+    done_btn: 'ہو گیا',
+  },
   onboarding: {
     step_of: 'مرحلہ {n} از {total}',
     step1_title: 'آپ کے کاروبار کی معلومات',

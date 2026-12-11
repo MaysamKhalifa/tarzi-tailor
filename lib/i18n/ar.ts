@@ -76,6 +76,17 @@ export const ar = {
     err_weak_score: '.كلمة المرور هذه يسهل تخمينها. حاول إضافة كلمات أو أرقام أو رموز أكثر تميزاً',
     err_weak_server: '.يرجى اختيار كلمة مرور أقوى تستوفي جميع المتطلبات أعلاه',
   },
+  change_password: {
+    title: 'تغيير كلمة المرور',
+    current_password: 'كلمة المرور الحالية', placeholder_current: 'أدخل كلمة المرور الحالية',
+    new_password: 'كلمة المرور الجديدة',
+    save_btn: 'تحديث كلمة المرور', saving: '...جاري التحديث',
+    err_current_required: 'يرجى إدخال كلمة المرور الحالية',
+    err_current_incorrect: 'كلمة المرور الحالية غير صحيحة',
+    err_generic: '.حدث خطأ ما. يرجى المحاولة مرة أخرى',
+    success_title: '!تم تحديث كلمة المرور', success_sub: '.تم تغيير كلمة المرور بنجاح',
+    done_btn: 'تم',
+  },
   onboarding: {
     step_of: '{total} من {n} الخطوة',
     step1_title: 'معلومات عملك',

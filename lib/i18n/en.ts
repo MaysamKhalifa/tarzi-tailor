@@ -80,6 +80,17 @@ export const en = {
     err_weak_score: 'This password is too easy to guess. Try adding more unique words, numbers, or symbols.',
     err_weak_server: 'Please choose a stronger password that meets all the requirements above.',
   },
+  change_password: {
+    title: 'Change Password',
+    current_password: 'Current Password', placeholder_current: 'Enter your current password',
+    new_password: 'New Password',
+    save_btn: 'Update Password', saving: 'Updating...',
+    err_current_required: 'Please enter your current password',
+    err_current_incorrect: 'Current password is incorrect',
+    err_generic: 'Something went wrong. Please try again.',
+    success_title: 'Password updated!', success_sub: 'Your password has been changed successfully.',
+    done_btn: 'Done',
+  },
   onboarding: {
     step_of: 'STEP {n} OF {total}',
     step1_title: 'Your Business Info',

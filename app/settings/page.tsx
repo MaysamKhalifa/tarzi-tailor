@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import {
-  Globe, Bell, Shield, Info, LogOut,
+  Globe, Bell, Shield, Info, LogOut, Lock,
   ChevronRight, Ruler, Star, Mail, Phone
 } from 'lucide-react'
 import PageHeader from '@/components/layout/PageHeader'
@@ -55,6 +55,12 @@ export default function SettingsPage() {
       label: 'Email',
       sub: user?.email || '—',
       href: null,
+    },
+    {
+      icon: Lock,
+      label: t('change_password', 'title'),
+      sub: undefined,
+      href: '/change-password',
     },
     {
       icon: Phone,
